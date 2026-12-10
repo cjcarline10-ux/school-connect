@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School Connect</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --panel: #ffffff; --ink: #1c2233; --muted: #6b7489; --line: #e3e7f0;
+    --brand: #3b5bdb; --brand-2: #e8edff; --good: #2f9e44; --bad: #e03131; --me: #3b5bdb; --them: #eef1f7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 10px 14px; background: var(--brand); color: #fff; font-weight: 600; }
+  button.ghost { background: transparent; color: var(--brand); }
+  button.soft { background: var(--brand-2); color: var(--brand); }
+  button.danger { background: var(--bad); }
+  button.good { background: var(--good); }
+  button:disabled { opacity: .5; cursor: default; }
+  input { font: inherit; width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  input:focus { outline: 2px solid var(--brand-2); border-color: var(--brand); }
+  .hidden { display: none !important; }
+
+  /* ----- gate + login ----- */
+  .center { min-height: 100%; display: grid; place-items: center; padding: 20px; }
+  .card { background: var(--panel); border-radius: 18px; padding: 32px; width: 100%; max-width: 380px; box-shadow: 0 10px 40px rgba(28,34,51,.08); }
+  .card h1 { margin: 0 0 4px; font-size: 26px; }
+  .card p { margin: 0 0 20px; color: var(--muted); }
+  .card form { display: grid; gap: 12px; }
+  .logo { width: 52px; height: 52px; border-radius: 14px; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 26px; margin-bottom: 16px; }
+  .err { color: var(--bad); font-size: 14px; min-height: 18px; }
+  .tabs { display: flex; gap: 6px; background: var(--bg); padding: 4px; border-radius: 12px; margin-bottom: 18px; }
+  .tabs button { flex: 1; background: transparent; color: var(--muted); }
+  .tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+
+  /* ----- main app ----- */
+  #app { display: grid; grid-template-columns: 320px 1fr; height: 100%; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .me { display: flex; align-items: center; gap: 10px; padding: 16px; border-bottom: 1px solid var(--line); }
+  .me .who { flex: 1; min-width: 0; }
+  .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--brand-2); color: var(--brand); display: grid; place-items: center; font-weight: 700; position: relative; flex-shrink: 0; }
+  .avatar .dot { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: #c4cad6; border: 2px solid #fff; }
+  .avatar .dot.on { background: var(--good); }
+  .add { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .add form { display: flex; gap: 8px; }
+  .add .err { margin-top: 6px; }
+  .list { overflow-y: auto; flex: 1; }
+  .section { padding: 12px 16px 4px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; cursor: pointer; }
+  .row:hover { background: var(--bg); }
+  .row.active { background: var(--brand-2); }
+  .row .who { flex: 1; min-width: 0; }
+  .badge { background: var(--bad); color: #fff; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 8px; }
+  .row .actions { display: flex; gap: 6px; }
+  .row .actions button { padding: 6px 10px; font-size: 13px; }
+  .empty { padding: 16px; color: var(--muted); font-size: 14px; }
+  .notif-bar { margin: 10px 16px; padding: 10px 12px; background: #fff4e6; border-radius: 10px; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+  .notif-bar span { flex: 1; }
+  .notif-bar button { padding: 6px 10px; font-size: 13px; }
+
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .chat-head { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .chat-head .who { flex: 1; min-width: 0; }
+  .chat-head .btns { display: flex; gap: 8px; }
+  .icon-btn { width: 42px; height: 42px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 18px; }
+  #back { display: none; }
+  .msgs { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .bubble { max-width: 70%; padding: 9px 13px; border-radius: 16px; line-height: 1.35; white-space: pre-wrap; word-wrap: break-word; }
+  .bubble.mine { align-self: flex-end; background: var(--me); color: #fff; border-bottom-right-radius: 4px; }
+  .bubble.theirs { align-self: flex-start; background: var(--them); border-bottom-left-radius: 4px; }
+  .bubble time { display: block; font-size: 11px; opacity: .65; margin-top: 3px; }
+  .daymark { align-self: center; font-size: 12px; color: var(--muted); margin: 8px 0; }
+  .typing { padding: 0 18px 6px; font-size: 13px; color: var(--muted); min-height: 20px; }
+  .compose { display: flex; gap: 8px; padding: 12px 18px; background: var(--panel); border-top: 1px solid var(--line); }
+  .placeholder { flex: 1; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 30px; }
+  .placeholder div { font-size: 48px; }
+
+  /* ----- toasts ----- */
+  #toasts { position: fixed; top: 16px; right: 16px; display: grid; gap: 8px; z-index: 50; }
+  .toast { background: var(--ink); color: #fff; padding: 12px 16px; border-radius: 12px; max-width: 320px; box-shadow: 0 8px 24px rgba(0,0,0,.2); cursor: pointer; animation: pop .2s ease-out; }
+  .toast b { display: block; }
+  @keyframes pop { from { transform: translateY(-8px); opacity: 0; } }
+
+  /* ----- calls ----- */
+  .overlay { position: fixed; inset: 0; background: rgba(15,18,30,.6); display: grid; place-items: center; z-index: 40; padding: 20px; }
+  .incoming { background: var(--panel); border-radius: 20px; padding: 28px; text-align: center; width: 320px; }
+  .incoming .avatar { width: 80px; height: 80px; font-size: 32px; margin: 0 auto 14px; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 14px rgba(59,91,219,.15); } }
+  .incoming .btns { display: flex; gap: 12px; justify-content: center; margin-top: 20px; }
+  #callView { position: fixed; inset: 0; background: #0f121e; z-index: 45; display: flex; flex-direction: column; color: #fff; }
+  #callView .stage { flex: 1; position: relative; display: grid; place-items: center; overflow: hidden; }
+  #remoteVideo { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #localVideo { position: absolute; right: 16px; bottom: 16px; width: 180px; max-width: 35%; border-radius: 12px; background: #222; transform: scaleX(-1); }
+  #callInfo { position: absolute; top: 24px; left: 0; right: 0; text-align: center; text-shadow: 0 1px 4px #000; }
+  #callInfo .big { font-size: 24px; font-weight: 700; }
+  #audioOnly { text-align: center; }
+  #audioOnly .avatar { width: 120px; height: 120px; font-size: 48px; margin: 0 auto; }
+  #callView .controls { display: flex; justify-content: center; gap: 16px; padding: 20px; }
+  #callView .controls .icon-btn { width: 56px; height: 56px; font-size: 22px; background: #2b3045; }
+  #callView .controls .icon-btn.off { background: #fff; color: #0f121e; }
+  #callView .controls .icon-btn.danger { background: var(--bad); }
+
+  /* ----- notification prompt (drops down from the top left) ----- */
+  #notifBanner { position: fixed; top: 0; left: 16px; z-index: 70; background: #fff; border-radius: 0 0 14px 14px; box-shadow: 0 10px 30px rgba(28,34,51,.25); padding: 14px 16px; width: 320px; max-width: calc(100% - 32px); animation: drop .35s ease-out; border: 1px solid var(--line); border-top: 0; }
+  #notifBanner b { display: block; margin-bottom: 4px; }
+  #notifBanner p { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+  #notifBanner .btns { display: flex; gap: 8px; }
+  @keyframes drop { from { transform: translateY(-110%); } }
+
+  /* ----- groups, admin, dialogs ----- */
+  .section.has-btn { display: flex; align-items: center; justify-content: space-between; }
+  .section .mini { padding: 4px 10px; font-size: 12px; text-transform: none; letter-spacing: 0; }
+  .avatar.group { background: #fff0e0; color: #d9480f; font-size: 18px; }
+  .sender { font-size: 12px; font-weight: 700; color: var(--brand); margin-bottom: 2px; }
+  .daymark.system { font-style: italic; }
+  .modal { background: var(--panel); border-radius: 18px; padding: 24px; width: 100%; max-width: 380px; max-height: 90vh; overflow-y: auto; display: grid; gap: 12px; }
+  .modal.wide { max-width: 520px; }
+  .modal h2 { margin: 0; }
+  .modal .mbtns { display: flex; gap: 8px; justify-content: flex-end; }
+  .pick { max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .pick label { display: flex; align-items: center; gap: 10px; padding: 9px 12px; cursor: pointer; }
+  .pick label:hover { background: var(--bg); }
+  .pick input { width: auto; }
+  .inline { display: flex; gap: 8px; }
+  .tag { font-size: 11px; font-weight: 700; background: var(--brand-2); color: var(--brand); border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
+  .arow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .arow .who { flex: 1; min-width: 0; }
+  .arow button { padding: 6px 10px; font-size: 13px; }
+
+  @media (max-width: 760px) {
+    #app { grid-template-columns: 1fr; }
+    #app.chatting aside { display: none; }
+    #app:not(.chatting) main { display: none; }
+    #back { display: grid; }
+    .bubble { max-width: 85%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 1. Access code -->
+<div id="gate" class="center hidden">
+  <div class="card">
+    <div class="logo">🔒</div>
+    <h1>School Connect</h1>
+    <p>Enter the access code to get in.</p>
+    <form id="gateForm">
+      <input id="gateCode" placeholder="Access code" autocomplete="off" autofocus>
+      <div class="err" id="gateErr"></div>
+      <button>Continue</button>
+    </form>
+  </div>
+</div>
+
+<!-- 2. Log in / sign up -->
+<div id="auth" class="center hidden">
+  <div class="card">
+    <div class="logo">💬</div>
+    <h1>School Connect</h1>
+    <p>Call and message people at school.</p>
+    <div class="tabs">
+      <button type="button" id="tabLogin" class="on">Log in</button>
+      <button type="button" id="tabSignup">Sign up</button>
+      <button type="button" id="tabAdmin">Admin sign up</button>
+    </div>
+    <form id="authForm">
+      <input id="authName" placeholder="Your name" class="hidden" autocomplete="name">
+      <input id="authEmail" type="text" placeholder="Username" autocomplete="username" minlength="3" maxlength="30" pattern="[A-Za-z0-9_-]{3,30}" required>
+      <input id="adminCode" placeholder="Admin code" class="hidden" autocomplete="off">
+      <div class="err" id="authErr"></div>
+      <button id="authBtn">Log in</button>
+    </form>
+  </div>
+</div>
+
+<!-- 3. The app -->
+<div id="app" class="hidden">
+  <aside>
+    <div class="me">
+      <div class="avatar" id="meAvatar"></div>
+      <div class="who"><div class="name" id="meName"></div><div class="sub" id="meEmail"></div></div>
+      <button class="soft hidden" id="adminBtn" title="Admin panel">Admin</button>
+      <button class="ghost" id="logoutBtn" title="Log out">Log out</button>
+    </div>
+    <div class="add">
+      <form id="addForm">
+        <input id="addEmail" type="text" placeholder="Add a friend by username" minlength="3" maxlength="30" pattern="[A-Za-z0-9_-]{3,30}" required>
+        <button>Add</button>
+      </form>
+      <div class="err" id="addErr"></div>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+
+  <main>
+    <div class="placeholder" id="placeholder">
+      <section><div>👋</div><p>Add a friend by username, then pick them to text or call.</p></section>
+    </div>
+    <div id="chat" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="chat-head">
+        <button class="icon-btn soft" id="back" title="Back">←</button>
+        <div class="avatar" id="chatAvatar"></div>
+        <div class="who"><div class="name" id="chatName"></div><div class="sub" id="chatStatus"></div></div>
+        <div class="btns">
+          <button class="icon-btn soft" id="voiceBtn" title="Voice call">📞</button>
+          <button class="icon-btn soft" id="videoBtn" title="Video call">🎥</button>
+          <button class="icon-btn soft hidden" id="addPeopleBtn" title="Add people to this group">➕</button>
+          <button class="icon-btn ghost" id="removeBtn" title="Remove friend">✕</button>
+        </div>
+      </div>
+      <div class="msgs" id="msgs"></div>
+      <div class="typing" id="typing"></div>
+      <form class="compose" id="sendForm">
+        <input id="msgInput" placeholder="Type a message" autocomplete="off" maxlength="2000">
+        <button>Send</button>
+      </form>
+    </div>
+  </main>
+</div>
+
+<!-- Incoming call -->
+<div class="overlay hidden" id="incoming">
+  <div class="incoming">
+    <div class="avatar" id="inAvatar"></div>
+    <div class="name" id="inName" style="font-size:20px"></div>
+    <div class="sub" id="inKind"></div>
+    <div class="btns">
+      <button class="danger" id="declineBtn">Decline</button>
+      <button class="good" id="acceptBtn">Answer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Active call -->
+<div id="callView" class="hidden">
+  <div class="stage">
+    <video id="remoteVideo" autoplay playsinline></video>
+    <div id="audioOnly" class="hidden" style="position:absolute"><div class="avatar" id="callAvatar"></div></div>
+    <video id="localVideo" autoplay playsinline muted></video>
+    <div id="callInfo"><div class="big" id="callName"></div><div id="callStatus"></div></div>
+  </div>
+  <div class="controls">
+    <button class="icon-btn" id="muteBtn" title="Mute">🎤</button>
+    <button class="icon-btn" id="camBtn" title="Camera">📷</button>
+    <button class="icon-btn danger" id="hangBtn" title="Hang up">📵</button>
+  </div>
+</div>
+
+<!-- Drops down from the top left asking to allow notifications -->
+<div id="notifBanner" class="hidden">
+  <b>🔔 Allow notifications?</b>
+  <p>Get an alert when someone texts or calls you, even if this tab is in the background.</p>
+  <div class="btns"><button id="notifAllow">Allow</button><button class="soft" id="notifLater">Not now</button></div>
+</div>
+
+<!-- New group / add people -->
+<div class="overlay hidden" id="groupModal">
+  <div class="modal">
+    <h2 id="gmTitle">New group</h2>
+    <input id="gmName" placeholder="Group name" maxlength="40">
+    <div class="pick" id="gmPick"></div>
+    <div class="err" id="gmErr"></div>
+    <div class="mbtns"><button class="soft" id="gmCancel">Cancel</button><button id="gmGo">Create</button></div>
+  </div>
+</div>
+
+<!-- Admin panel -->
+<div class="overlay hidden" id="adminPanel">
+  <div class="modal wide">
+    <h2>Admin</h2>
+    <div class="sub" style="white-space:normal">Manage who's allowed in. Removing someone deletes their account (they could sign up again). Blocking removes them and stops that username from ever signing up or logging in.</div>
+    <form id="blockForm" class="inline"><input id="blockEmail" type="text" placeholder="Block a username" minlength="3" maxlength="30" required><button class="danger">Block</button></form>
+    <div class="err" id="adminErr"></div>
+    <div class="section" style="padding:0">People</div>
+    <div id="adminUsers"></div>
+    <div class="section" style="padding:0">Blocked usernames</div>
+    <div id="adminBlocked"></div>
+    <div class="mbtns"><button class="soft" id="adminClose">Close</button></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const show = (el, on = true) => el.classList.toggle("hidden", !on);
+const initials = (n) => (n || "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+
+let token = localStorage.getItem("sc_token");
+let accessCode = sessionStorage.getItem("sc_code") || "";
+let socket = null;
+let state = { me: null, friends: [], incoming: [], outgoing: [], groups: [] };
+const isGroup = (id) => typeof id === "string" && id.startsWith("g:");
+const group = (id) => state.groups.find((g) => g.id === id);
+let activeChat = null;
+const chatHistory = {};      // email -> messages
+const unread = {};       // email -> count
+let typingTimer = null;
+
+// ================= screens =================
+function goGate() { show($("gate")); show($("auth"), false); show($("app"), false); $("gateCode").focus(); }
+function goAuth() { show($("gate"), false); show($("auth")); show($("app"), false); $("authEmail").focus(); }
+function goApp() { show($("gate"), false); show($("auth"), false); show($("app")); }
+
+$("gateForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const code = $("gateCode").value.trim();
+  const r = await fetch("/api/check-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) }).then((r) => r.json());
+  if (!r.ok) { $("gateErr").textContent = "That code isn't right."; return; }
+  accessCode = code;
+  sessionStorage.setItem("sc_code", code);
+  $("gateErr").textContent = "";
+  goAuth();
+};
+
+let authMode = "login"; // "login" | "signup" | "admin"
+function setMode(m) {
+  authMode = m;
+  $("tabLogin").classList.toggle("on", m === "login");
+  $("tabSignup").classList.toggle("on", m === "signup");
+  $("tabAdmin").classList.toggle("on", m === "admin");
+  show($("authName"), m !== "login");
+  show($("adminCode"), m === "admin");
+  $("authBtn").textContent = m === "login" ? "Log in" : m === "signup" ? "Create account" : "Create admin account";
+  $("authErr").textContent = "";
+}
+$("tabLogin").onclick = () => setMode("login");
+$("tabSignup").onclick = () => setMode("signup");
+$("tabAdmin").onclick = () => setMode("admin");
+
+$("authForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const body = { code: accessCode, email: $("authEmail").value, name: $("authName").value };
+  if (authMode === "admin") {
+    body.adminCode = $("adminCode").value.trim();
+    if (!body.adminCode) { $("authErr").textContent = "Enter the admin code."; return; }
+  }
+  const res = await fetch(authMode === "login" ? "/api/login" : "/api/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const r = await res.json();
+  if (!res.ok) {
+    $("authErr").textContent = r.error || "Something went wrong.";
+    if (res.status === 403) goGate();
+    return;
+  }
+  token = r.token;
+  localStorage.setItem("sc_token", token);
+  connect();
+};
+
+$("logoutBtn").onclick = () => {
+  if (call) hangUp();
+  socket?.emit("logout");
+  setTimeout(() => { socket?.disconnect(); socket = null; }, 100);
+  localStorage.removeItem("sc_token");
+  token = null;
+  activeChat = null;
+  goGate();
+};
+
+// ================= connection =================
+function connect() {
+  socket?.disconnect();
+  socket = io({ auth: { token } });
+  socket.on("connect_error", (err) => {
+    if (err.message === "not-logged-in") { localStorage.removeItem("sc_token"); token = null; socket.disconnect(); goGate(); }
+  });
+  socket.on("connect", () => { goApp(); updateNotifBar(); if (activeChat) loadHistory(activeChat, true); });
+  socket.on("state", (s) => { state = s; renderMe(); renderList(); renderChatHead(); });
+  socket.on("notify", onNotify);
+  socket.on("msg:new", onMessage);
+  socket.on("kicked", () => {
+    localStorage.removeItem("sc_token"); token = null; activeChat = null;
+    if (call) endCall();
+    socket.disconnect(); goGate();
+    toast("You were removed by an admin");
+  });
+  socket.on("typing", ({ from, fromName, group: g }) => {
+    if ((g || from) !== activeChat) return;
+    $("typing").textContent = (fromName || nameOf(from)) + " is typing…";
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => ($("typing").textContent = ""), 2500);
+  });
+  socket.on("call:invite", onCallInvite);
+  socket.on("call:accept", onCallAccepted);
+  socket.on("call:offer", onOffer);
+  socket.on("call:answer", onAnswer);
+  socket.on("call:ice", onIce);
+  socket.on("call:end", onRemoteEnd);
+  socket.on("call:decline", ({ from }) => { if (call?.peer === from) endCall(nameOf(from) + " didn't answer"); });
+  socket.on("call:handled", ({ from }) => { if (ringing?.from === from) hideIncoming(); });
+  socket.on("call:unavailable", ({ from }) => { if (call?.peer === from) endCall(nameOf(from) + " is offline right now"); });
+}
+
+const friend = (email) => state.friends.find((f) => f.email === email);
+const nameOf = (email) => friend(email)?.name || state.incoming.find((f) => f.email === email)?.name || email;
+
+// ================= sidebar =================
+function renderMe() {
+  $("meName").textContent = state.me.name;
+  $("meEmail").textContent = state.me.email;
+  $("meAvatar").textContent = initials(state.me.name);
+  show($("adminBtn"), !!state.me.admin);
+}
+
+function personRow(p, { dot = true, active = false } = {}) {
+  const row = document.createElement("div");
+  row.className = "row" + (active ? " active" : "");
+  const av = document.createElement("div");
+  av.className = "avatar";
+  av.textContent = initials(p.name);
+  if (dot) { const d = document.createElement("span"); d.className = "dot" + (p.online ? " on" : ""); av.append(d); }
+  const who = document.createElement("div");
+  who.className = "who";
+  who.innerHTML = '<div class="name"></div><div class="sub"></div>';
+  who.children[0].textContent = p.name;
+  who.children[1].textContent = p.email;
+  row.append(av, who);
+  return row;
+}
+
+function section(title) { const s = document.createElement("div"); s.className = "section"; s.textContent = title; return s; }
+
+function renderList() {
+  const list = $("list");
+  list.innerHTML = "";
+  if (state.incoming.length) {
+    list.append(section("Friend requests"));
+    for (const p of state.incoming) {
+      const row = personRow(p, { dot: false });
+      const a = document.createElement("div");
+      a.className = "actions";
+      const yes = document.createElement("button"); yes.textContent = "Accept"; yes.className = "good";
+      const no = document.createElement("button"); no.textContent = "Decline"; no.className = "soft";
+      yes.onclick = (e) => { e.stopPropagation(); socket.emit("friend:accept", { email: p.email }); };
+      no.onclick = (e) => { e.stopPropagation(); socket.emit("friend:decline", { email: p.email }); };
+      a.append(yes, no); row.append(a); row.style.cursor = "default";
+      list.append(row);
+    }
+  }
+  const gs = section("Groups");
+  gs.classList.add("has-btn");
+  const newG = document.createElement("button");
+  newG.className = "soft mini"; newG.textContent = "+ New group";
+  newG.onclick = () => (state.friends.length ? openGroupModal({ type: "new" }) : toast("Add a friend first", "Groups are made from your friends."));
+  gs.append(newG);
+  list.append(gs);
+  if (!state.groups.length) {
+    const e = document.createElement("div"); e.className = "empty"; e.textContent = "No groups yet.";
+    list.append(e);
+  }
+  for (const g of state.groups) {
+    const row = document.createElement("div");
+    row.className = "row" + (g.id === activeChat ? " active" : "");
+    const av = document.createElement("div"); av.className = "avatar group"; av.textContent = "👥";
+    const who = document.createElement("div"); who.className = "who";
+    who.innerHTML = '<div class="name"></div><div class="sub"></div>';
+    who.children[0].textContent = g.name;
+    who.children[1].textContent = g.members.length + " people";
+    row.append(av, who);
+    if (unread[g.id]) { const b = document.createElement("span"); b.className = "badge"; b.textContent = unread[g.id]; row.append(b); }
+    row.onclick = () => openChat(g.id);
+    list.append(row);
+  }
+  list.append(section("Friends"));
+  if (!state.friends.length) {
+    const e = document.createElement("div"); e.className = "empty"; e.textContent = "No friends yet. Add someone by their username above.";
+    list.append(e);
+  }
+  const sorted = [...state.friends].sort((a, b) => (b.online - a.online) || a.name.localeCompare(b.name));
+  for (const f of sorted) {
+    const row = personRow(f, { active: f.email === activeChat });
+    if (unread[f.email]) { const b = document.createElement("span"); b.className = "badge"; b.textContent = unread[f.email]; row.append(b); }
+    row.onclick = () => openChat(f.email);
+    list.append(row);
+  }
+  if (state.outgoing.length) {
+    list.append(section("Waiting for them to accept"));
+    for (const p of state.outgoing) { const r = personRow(p, { dot: false }); r.style.cursor = "default"; r.style.opacity = ".6"; list.append(r); }
+  }
+  updateTitle();
+}
+
+$("addForm").onsubmit = (e) => {
+  e.preventDefault();
+  const email = $("addEmail").value.trim();
+  socket.emit("friend:request", { email }, (r) => {
+    if (r.error) { $("addErr").textContent = r.error; return; }
+    $("addErr").textContent = "";
+    $("addEmail").value = "";
+    toast("Friend request sent", email);
+  });
+};
+
+// ================= chat =================
+function openChat(email) {
+  activeChat = email;
+  unread[email] = 0;
+  show($("placeholder"), false);
+  show($("chat"));
+  $("app").classList.add("chatting");
+  $("typing").textContent = "";
+  renderChatHead();
+  renderList();
+  loadHistory(email);
+  $("msgInput").focus();
+}
+$("back").onclick = () => { activeChat = null; $("app").classList.remove("chatting"); show($("chat"), false); show($("placeholder")); renderList(); };
+
+function renderChatHead() {
+  if (!activeChat) return;
+  const isG = isGroup(activeChat);
+  const f = isG ? group(activeChat) : friend(activeChat);
+  if (!f) { // no longer friends / left the group
+    activeChat = null; show($("chat"), false); show($("placeholder")); $("app").classList.remove("chatting"); return;
+  }
+  show($("voiceBtn"), !isG); show($("videoBtn"), !isG); show($("addPeopleBtn"), isG);
+  $("removeBtn").title = isG ? "Leave group" : "Remove friend";
+  if (isG) {
+    $("chatName").textContent = f.name;
+    $("chatStatus").textContent = f.members.map((m) => m.name).join(", ");
+    $("chatAvatar").className = "avatar group";
+    $("chatAvatar").textContent = "👥";
+    return;
+  }
+  $("chatAvatar").className = "avatar";
+  $("chatName").textContent = f.name;
+  $("chatStatus").textContent = f.online ? "Online" : "Offline";
+  $("chatAvatar").innerHTML = "";
+  $("chatAvatar").textContent = initials(f.name);
+  const d = document.createElement("span"); d.className = "dot" + (f.online ? " on" : ""); $("chatAvatar").append(d);
+}
+
+function loadHistory(email, force) {
+  if (chatHistory[email] && !force) return renderMessages();
+  socket.emit("msg:history", { chat: email },(r) => { chatHistory[email] = r.messages; if (activeChat === email) renderMessages(); });
+}
+
+function renderMessages() {
+  const box = $("msgs");
+  box.innerHTML = "";
+  let lastDay = "";
+  for (const m of chatHistory[activeChat] || []) {
+    const day = new Date(m.ts).toDateString();
+    if (day !== lastDay) {
+      const d = document.createElement("div"); d.className = "daymark";
+      d.textContent = day === new Date().toDateString() ? "Today" : new Date(m.ts).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      box.append(d); lastDay = day;
+    }
+    if (m.system) {
+      const s = document.createElement("div"); s.className = "daymark system"; s.textContent = m.text;
+      box.append(s); continue;
+    }
+    const b = document.createElement("div");
+    b.className = "bubble " + (m.from === state.me.email ? "mine" : "theirs");
+    if (isGroup(activeChat) && m.from !== state.me.email) {
+      const who = document.createElement("div"); who.className = "sender";
+      who.textContent = group(activeChat)?.members.find((x) => x.email === m.from)?.name || m.fromName || m.from;
+      b.append(who);
+    }
+    b.append(document.createTextNode(m.text));
+    const t = document.createElement("time");
+    t.textContent = new Date(m.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    b.append(t);
+    box.append(b);
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+$("sendForm").onsubmit = (e) => {
+  e.preventDefault();
+  const text = $("msgInput").value.trim();
+  if (!text || !activeChat) return;
+  socket.emit("msg:send", { to: activeChat, text }, (r) => { if (r.error) toast("Not sent", r.error); });
+  $("msgInput").value = "";
+};
+let lastTyping = 0;
+$("msgInput").oninput = () => {
+  if (Date.now() - lastTyping > 1500 && activeChat) { socket.emit("typing", { to: activeChat }); lastTyping = Date.now(); }
+};
+
+function onMessage(m) {
+  const other = m.group || (m.from === state.me.email ? m.to : m.from);
+  if (chatHistory[other]) chatHistory[other].push(m);
+  if (other === activeChat) {
+    renderMessages();
+    if (m.from === other) $("typing").textContent = "";
+  }
+  if (!m.system && m.from !== state.me.email) {
+    const looking = other === activeChat && !document.hidden;
+    if (!looking) {
+      unread[other] = (unread[other] || 0) + 1;
+      renderList();
+      beep();
+      notify(m.group ? `💬 ${m.groupName || "Group"}: ${m.fromName}` : "💬 " + m.fromName, m.text, "msg-" + other, () => openChat(other));
+    }
+  }
+}
+
+$("removeBtn").onclick = () => {
+  if (isGroup(activeChat)) {
+    const g = group(activeChat);
+    if (g && confirm(`Leave the group "${g.name}"?`)) socket.emit("group:leave", { id: g.id });
+    return;
+  }
+  const f = friend(activeChat);
+  if (f && confirm(`Remove ${f.name} from your friends?`)) socket.emit("friend:remove", { email: f.email });
+};
+
+// ================= group dialog =================
+let gmMode = null;
+function openGroupModal(mode) {
+  gmMode = mode;
+  const isNew = mode.type === "new";
+  $("gmTitle").textContent = isNew ? "New group" : "Add people";
+  show($("gmName"), isNew);
+  $("gmName").value = "";
+  $("gmErr").textContent = "";
+  $("gmGo").textContent = isNew ? "Create" : "Add";
+  const already = isNew ? [] : (group(mode.id)?.members.map((m) => m.email) || []);
+  const options = state.friends.filter((f) => !already.includes(f.email));
+  const pick = $("gmPick");
+  pick.innerHTML = "";
+  if (!options.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "No friends to add."; pick.append(e); }
+  for (const f of options) {
+    const label = document.createElement("label");
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.value = f.email;
+    const span = document.createElement("span"); span.textContent = f.name + " · " + f.email;
+    label.append(cb, span); pick.append(label);
+  }
+  show($("groupModal"));
+  if (isNew) $("gmName").focus();
+}
+$("gmCancel").onclick = () => show($("groupModal"), false);
+$("gmGo").onclick = () => {
+  const members = [...$("gmPick").querySelectorAll("input:checked")].map((i) => i.value);
+  const done = (r) => {
+    if (r.error) { $("gmErr").textContent = r.error; return; }
+    show($("groupModal"), false);
+    if (r.id) setTimeout(() => openChat(r.id), 60); // let the updated group list arrive first
+  };
+  if (gmMode.type === "new") socket.emit("group:create", { name: $("gmName").value, members }, done);
+  else socket.emit("group:add", { id: gmMode.id, members }, done);
+};
+$("addPeopleBtn").onclick = () => openGroupModal({ type: "add", id: activeChat });
+
+// ================= admin panel =================
+function refreshAdmin() {
+  socket.emit("admin:list", {}, (r) => {
+    if (r.error) { $("adminErr").textContent = r.error; return; }
+    $("adminErr").textContent = "";
+    const users = $("adminUsers"); users.innerHTML = "";
+    for (const u of r.users) {
+      const row = document.createElement("div"); row.className = "arow";
+      const who = document.createElement("div"); who.className = "who";
+      who.innerHTML = '<div class="name"></div><div class="sub"></div>';
+      who.children[0].textContent = u.name + (u.online ? " 🟢" : "");
+      if (u.admin) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "Admin"; who.children[0].append(t); }
+      who.children[1].textContent = u.email;
+      row.append(who);
+      if (!u.admin) {
+        const rm = document.createElement("button"); rm.className = "soft"; rm.textContent = "Remove";
+        rm.onclick = () => { if (confirm(`Remove ${u.name}'s account? They could sign up again.`)) socket.emit("admin:remove", { email: u.email }, (x) => { if (x.error) $("adminErr").textContent = x.error; refreshAdmin(); }); };
+        const bl = document.createElement("button"); bl.className = "danger"; bl.textContent = "Block";
+        bl.onclick = () => { if (confirm(`Block ${u.email}? Their account is deleted and they can't come back.`)) socket.emit("admin:block", { email: u.email }, (x) => { if (x.error) $("adminErr").textContent = x.error; refreshAdmin(); }); };
+        row.append(rm, bl);
+      }
+      users.append(row);
+    }
+    const bl = $("adminBlocked"); bl.innerHTML = "";
+    if (!r.blocked.length) { const e = document.createElement("div"); e.className = "empty"; e.style.padding = "8px 0"; e.textContent = "Nobody is blocked."; bl.append(e); }
+    for (const email of r.blocked) {
+      const row = document.createElement("div"); row.className = "arow";
+      const who = document.createElement("div"); who.className = "who"; who.textContent = email;
+      const un = document.createElement("button"); un.className = "soft"; un.textContent = "Unblock";
+      un.onclick = () => socket.emit("admin:unblock", { email }, () => refreshAdmin());
+      row.append(who, un); bl.append(row);
+    }
+  });
+}
+$("adminBtn").onclick = () => { show($("adminPanel")); refreshAdmin(); };
+$("adminClose").onclick = () => show($("adminPanel"), false);
+$("blockForm").onsubmit = (e) => {
+  e.preventDefault();
+  socket.emit("admin:block", { email: $("blockEmail").value }, (r) => {
+    if (r.error) { $("adminErr").textContent = r.error; return; }
+    $("blockEmail").value = "";
+    refreshAdmin();
+  });
+};
+
+function onNotify(n) {
+  if (n.type === "friend-request") { beep(); notify("👋 Friend request", n.from.name + " wants to be friends", "fr-" + n.from.email); }
+  if (n.type === "friend-accepted") notify("🎉 New friend", n.from.name + " accepted your friend request", "fa-" + n.from.email, () => openChat(n.from.email));
+  if (n.type === "group-added") { beep(); notify("👥 New group", n.from.name + " added you to \"" + n.group.name + "\"", "ga-" + n.group.id, () => openChat(n.group.id)); }
+}
+
+// ================= notifications =================
+function updateTitle() {
+  const n = Object.values(unread).reduce((a, b) => a + b, 0) + state.incoming.length;
+  document.title = (n ? `(${n}) ` : "") + "School Connect";
+}
+// The "Allow notifications?" box that drops down from the top left after you log in.
+let notifDismissed = false;
+function updateNotifBar() {
+  show($("notifBanner"), !notifDismissed && "Notification" in window && Notification.permission === "default");
+}
+$("notifAllow").onclick = async () => {
+  try { await Notification.requestPermission(); } catch {}
+  updateNotifBar();
+  if ("Notification" in window && Notification.permission === "granted") {
+    toast("Notifications are on", "You'll get an alert when someone texts or calls you.");
+    try { new Notification("School Connect", { body: "Notifications are on 🎉" }); } catch {}
+  }
+};
+$("notifLater").onclick = () => { notifDismissed = true; updateNotifBar(); };
+
+function toast(title, body, onclick, ms = 5000) {
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.innerHTML = "<b></b><span></span>";
+  t.children[0].textContent = title;
+  t.children[1].textContent = body || "";
+  t.onclick = () => { t.remove(); onclick?.(); };
+  $("toasts").append(t);
+  setTimeout(() => t.remove(), ms);
+}
+
+// Shows a pop-up in the page, and a system notification if the tab isn't being looked at.
+function notify(title, body, tag, onclick) {
+  toast(title, body, onclick);
+  if ("Notification" in window && Notification.permission === "granted" && (document.hidden || !document.hasFocus())) {
+    const n = new Notification(title, { body, tag, renotify: true });
+    n.onclick = () => { window.focus(); onclick?.(); n.close(); };
+    return n;
+  }
+}
+
+// ================= sounds =================
+let audioCtx = null;
+document.addEventListener("click", () => { audioCtx ||= new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); }, { capture: true });
+function tone(freq, start, dur, vol = 0.15) {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.frequency.value = freq; o.type = "sine";
+  g.gain.setValueAtTime(vol, audioCtx.currentTime + start);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + start + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(audioCtx.currentTime + start); o.stop(audioCtx.currentTime + start + dur);
+}
+function beep() { tone(880, 0, 0.12); tone(1320, 0.1, 0.15); }
+let ringTimer = null;
+function startRing() { stopRing(); const r = () => { tone(660, 0, 0.4, 0.2); tone(880, 0.45, 0.4, 0.2); }; r(); ringTimer = setInterval(r, 2000); }
+function stopRing() { clearInterval(ringTimer); ringTimer = null; }
+
+// ================= calls =================
+// How a call works: caller sends "invite" -> other person's phone rings -> they press Answer ->
+// both browsers connect directly to each other (WebRTC). The server only passes the setup messages.
+const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
+let call = null;     // the call you are in
+let ringing = null;  // a call that is ringing on your screen
+let callClock = null;
+
+async function getMedia(video) {
+  try { return await navigator.mediaDevices.getUserMedia({ audio: true, video }); }
+  catch (e) {
+    if (video) { try { return await navigator.mediaDevices.getUserMedia({ audio: true }); } catch {} }
+    toast("Can't use your microphone", "Allow microphone access in your browser, then try again.");
+    return null;
+  }
+}
+
+async function startCall(video) {
+  const peer = activeChat;
+  if (!peer) return;
+  if (call) return toast("You're already in a call");
+  if (!friend(peer)?.online) return toast(nameOf(peer) + " is offline", "They need to have School Connect open to get your call.");
+  const local = await getMedia(video);
+  if (!local) return;
+  call = { peer, video, local, role: "caller", pendingIce: [] };
+  showCallView("Calling…");
+  socket.emit("call:invite", { to: peer, video });
+  call.timeout = setTimeout(() => {
+    if (call && call.peer === peer && !call.pc) { socket.emit("call:end", { to: peer }); endCall("No answer"); }
+  }, 30000);
+}
+$("voiceBtn").onclick = () => startCall(false);
+$("videoBtn").onclick = () => startCall(true);
+
+function onCallInvite({ from, fromName, video }) {
+  if (call || ringing) { socket.emit("call:decline", { to: from }); notify("📞 Missed call", fromName + " called while you were busy", "call-" + from); return; }
+  ringing = { from, fromName, video };
+  $("inAvatar").textContent = initials(fromName);
+  $("inName").textContent = fromName;
+  $("inKind").textContent = video ? "Incoming video call…" : "Incoming voice call…";
+  show($("incoming"));
+  startRing();
+  ringing.note = notify(video ? "🎥 Video call" : "📞 Voice call", fromName + " is calling you", "call-" + from, () => window.focus());
+  ringing.timeout = setTimeout(() => { if (ringing?.from === from) { socket.emit("call:decline", { to: from }); hideIncoming(); notify("📞 Missed call", "You missed a call from " + fromName, "missed-" + from); } }, 30000);
+}
+
+function hideIncoming() {
+  stopRing();
+  if (ringing) { clearTimeout(ringing.timeout); ringing.note?.close?.(); }
+  ringing = null;
+  show($("incoming"), false);
+}
+
+$("declineBtn").onclick = () => { if (ringing) socket.emit("call:decline", { to: ringing.from }); hideIncoming(); };
+$("acceptBtn").onclick = async () => {
+  if (!ringing) return;
+  const { from, video } = ringing;
+  hideIncoming();
+  const local = await getMedia(video);
+  if (!local) { socket.emit("call:decline", { to: from }); return; }
+  call = { peer: from, video, local, role: "callee", pendingIce: [] };
+  makePeer();
+  showCallView("Connecting…");
+  socket.emit("call:accept", { to: from });
+};
+
+function makePeer() {
+  const pc = new RTCPeerConnection(ICE);
+  call.pc = pc;
+  call.local.getTracks().forEach((t) => pc.addTrack(t, call.local));
+  pc.onicecandidate = (e) => { if (e.candidate) socket.emit("call:ice", { to: call.peer, candidate: e.candidate }); };
+  pc.ontrack = (e) => {
+    $("remoteVideo").srcObject = e.streams[0];
+    const hasVideo = e.streams[0].getVideoTracks().length > 0;
+    show($("audioOnly"), !hasVideo);
+  };
+  pc.onconnectionstatechange = () => {
+    if (!call || call.pc !== pc) return;
+    if (pc.connectionState === "connected") startClock();
+    if (pc.connectionState === "failed") { socket.emit("call:end", { to: call.peer }); endCall("Couldn't connect the call"); }
+  };
+  return pc;
+}
+
+async function onCallAccepted({ from }) {
+  if (!call || call.peer !== from || call.role !== "caller" || call.pc) return;
+  clearTimeout(call.timeout);
+  $("callStatus").textContent = "Connecting…";
+  const pc = makePeer();
+  await pc.setLocalDescription(await pc.createOffer());
+  socket.emit("call:offer", { to: from, sdp: pc.localDescription });
+}
+
+async function onOffer({ from, sdp }) {
+  if (!call || call.peer !== from || !call.pc) return;
+  const pc = call.pc;
+  await pc.setRemoteDescription(sdp);
+  await flushIce();
+  await pc.setLocalDescription(await pc.createAnswer());
+  socket.emit("call:answer", { to: from, sdp: pc.localDescription });
+}
+
+async function onAnswer({ from, sdp }) {
+  if (!call || call.peer !== from || !call.pc) return;
+  await call.pc.setRemoteDescription(sdp);
+  await flushIce();
+}
+
+async function onIce({ from, candidate }) {
+  if (!call || call.peer !== from) return;
+  if (call.pc?.remoteDescription) { try { await call.pc.addIceCandidate(candidate); } catch {} }
+  else call.pendingIce.push(candidate);
+}
+async function flushIce() {
+  for (const c of call.pendingIce.splice(0)) { try { await call.pc.addIceCandidate(c); } catch {} }
+}
+
+function onRemoteEnd({ from, fromName }) {
+  if (ringing?.from === from) { hideIncoming(); notify("📞 Missed call", "You missed a call from " + fromName, "missed-" + from); return; }
+  if (call?.peer === from) endCall("Call ended");
+}
+
+function showCallView(status) {
+  const name = nameOf(call.peer);
+  $("callName").textContent = name;
+  $("callStatus").textContent = status;
+  $("callAvatar").textContent = initials(name);
+  $("localVideo").srcObject = call.local;
+  const myVideo = call.local.getVideoTracks().length > 0;
+  show($("localVideo"), myVideo);
+  show($("camBtn"), myVideo);
+  show($("audioOnly"), true);
+  $("muteBtn").classList.remove("off");
+  $("camBtn").classList.remove("off");
+  show($("callView"));
+}
+
+function startClock() {
+  const start = Date.now();
+  clearInterval(callClock);
+  const tick = () => {
+    const s = Math.floor((Date.now() - start) / 1000);
+    $("callStatus").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  };
+  tick(); callClock = setInterval(tick, 1000);
+}
+
+function endCall(reason) {
+  if (!call) return;
+  clearTimeout(call.timeout);
+  clearInterval(callClock);
+  call.local?.getTracks().forEach((t) => t.stop());
+  call.pc?.close();
+  call = null;
+  $("remoteVideo").srcObject = null;
+  $("localVideo").srcObject = null;
+  show($("callView"), false);
+  if (reason) toast(reason);
+}
+function hangUp() { if (call) { socket.emit("call:end", { to: call.peer }); endCall("Call ended"); } }
+$("hangBtn").onclick = hangUp;
+
+$("muteBtn").onclick = () => {
+  const t = call?.local.getAudioTracks()[0]; if (!t) return;
+  t.enabled = !t.enabled; $("muteBtn").classList.toggle("off", !t.enabled);
+};
+$("camBtn").onclick = () => {
+  const t = call?.local.getVideoTracks()[0]; if (!t) return;
+  t.enabled = !t.enabled; $("camBtn").classList.toggle("off", !t.enabled);
+};
+
+window.addEventListener("beforeunload", () => { if (call) socket.emit("call:end", { to: call.peer }); });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && activeChat && unread[activeChat]) { unread[activeChat] = 0; renderList(); }
+});
+
+// ================= start =================
+if (token) connect(); else goGate();
+</script>
+</body>
+</html>

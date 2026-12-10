@@ -1,0 +1,13 @@
+{
+  "name": "school-connect",
+  "version": "1.0.0",
+  "description": "Call and message classmates by email, with friends, notifications and an access code.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
