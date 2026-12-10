@@ -43,10 +43,15 @@ $env:ACCESS_CODE = "MYSECRETCODE"; $env:ADMIN_CODE = "MYADMINCODE"; npm start
 ## Putting it online so classmates can use it
 
 Browsers only allow the microphone and camera on `https://` sites (or `localhost`), so
-for other people to call, the site has to be hosted somewhere with https, for example
-Render.com (free tier): push this folder to GitHub, make a new "Web Service", build
-command `npm install`, start command `npm start`, and add `ACCESS_CODE` and `ADMIN_CODE`
-as environment variables.
+for other people to call, the site has to be hosted somewhere with https. Deploy this
+repository to Render using the button below, then set private values for `ACCESS_CODE`
+and `ADMIN_CODE` when prompted:
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/cjcarline10-ux/school-connect)
+
+Render will build and start the web service from `render.yaml`. After deployment, it
+will provide the public `https://...onrender.com` address for the app. Keep both codes
+private and change the default values before sharing the site.
 
 Notes:
 - Without a password, anyone who knows someone's username and the access code can log in as

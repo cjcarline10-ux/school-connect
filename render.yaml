@@ -8,3 +8,5 @@ services:
     envVars:
       - key: ACCESS_CODE
         sync: false
+      - key: ADMIN_CODE
+        sync: false
